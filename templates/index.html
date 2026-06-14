@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BigQuery Release Notes to BlueSky</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Track Google Cloud BigQuery release notes and instantly share selected updates directly to BlueSky.">
+  
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme" data-env-configured="{% if env_configured %}true{% else %}false{% endif %}">
+  <!-- Decorative background elements -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-logo">
+        <div class="logo-icon">
+          <i class="fa-solid fa-database logo-base"></i>
+          <i class="fa-solid fa-bullhorn logo-overlay"></i>
+        </div>
+        <div class="logo-text">
+          <h1>BigQuery Updates</h1>
+          <p>Google Cloud Release Notes Tracker</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn btn-secondary btn-icon" title="Fetch fresh notes">
+          <i class="fa-solid fa-arrows-rotate spinner-icon"></i>
+          <span>Refresh</span>
+        </button>
+        <button id="btn-settings" class="btn btn-secondary btn-icon" title="Configure BlueSky Credentials">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Search & Filters Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-card filter-card">
+          <h3><i class="fa-solid fa-filter"></i> Filters</h3>
+          
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search-input" placeholder="Search updates...">
+          </div>
+          
+          <div class="filter-group">
+            <label>Update Type</label>
+            <div class="filter-tags">
+              <button class="filter-tag active" data-type="all">All</button>
+              <button class="filter-tag" data-type="feature"><span class="badge-dot feature"></span>Feature</button>
+              <button class="filter-tag" data-type="changed"><span class="badge-dot changed"></span>Changed</button>
+              <button class="filter-tag" data-type="deprecated"><span class="badge-dot deprecated"></span>Deprecated</button>
+              <button class="filter-tag" data-type="fixed"><span class="badge-dot fixed"></span>Fixed</button>
+              <button class="filter-tag" data-type="other"><span class="badge-dot other"></span>Other</button>
+            </div>
+          </div>
+          
+          <div class="bluesky-status-box" id="bluesky-status-sidebar">
+            <div class="status-indicator">
+              <i class="fa-brands fa-bluesky status-icon"></i>
+              <div class="status-info">
+                <span class="status-label">BlueSky Integration</span>
+                <span class="status-value" id="bluesky-config-status">Checking...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Content Area -->
+      <section class="content-section">
+        <!-- Loading State -->
+        <div id="loading-state" class="state-container">
+          <div class="pulse-loader">
+            <div class="double-bounce1"></div>
+            <div class="double-bounce2"></div>
+          </div>
+          <p>Fetching BigQuery Release Notes...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-state" class="state-container hidden">
+          <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+          <h2>Failed to Load</h2>
+          <p id="error-message">Something went wrong while fetching updates.</p>
+          <button id="btn-retry" class="btn btn-primary">Try Again</button>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="state-container hidden">
+          <i class="fa-solid fa-folder-open empty-icon"></i>
+          <h2>No Updates Found</h2>
+          <p>No release notes matched your search or filters.</p>
+        </div>
+
+        <!-- Updates Timeline Container -->
+        <div id="notes-timeline" class="notes-timeline hidden">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+    </main>
+    
+    <footer class="app-footer">
+      <p>&copy; 2026 BigQuery Release Notes Tracker &bull; Powered by Python, Flask, and BlueSky SDK</p>
+    </footer>
+  </div>
+
+  <!-- Dialog 1: Settings Modal -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-header">
+      <h2 id="settings-dialog-title"><i class="fa-solid fa-gear"></i> BlueSky Settings</h2>
+      <button class="dialog-close-btn" onclick="document.getElementById('settings-dialog').close()">&times;</button>
+    </div>
+    <form id="settings-form" method="dialog">
+      <div class="alert alert-info">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>It is highly recommended to use an <strong>App Password</strong> instead of your primary BlueSky password. Manage this in Settings &gt; App Passwords on BlueSky.</span>
+      </div>
+      
+      <div class="form-group">
+        <label for="settings-handle">BlueSky Handle</label>
+        <input type="text" id="settings-handle" required placeholder="e.g. handle.bsky.social">
+      </div>
+      
+      <div class="form-group">
+        <label for="settings-password">App Password</label>
+        <div class="password-input-wrapper">
+          <input type="password" id="settings-password" required placeholder="e.g. xxxx-xxxx-xxxx-xxxx">
+          <button type="button" id="btn-toggle-password" class="btn-toggle-pwd" title="Show password">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="dialog-actions">
+        <button type="button" id="btn-clear-settings" class="btn btn-secondary">Clear Saved</button>
+        <button type="submit" id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog 2: BlueSky Post Modal -->
+  <dialog id="post-dialog" closedby="any" aria-labelledby="post-dialog-title">
+    <div class="dialog-header">
+      <h2 id="post-dialog-title"><i class="fa-brands fa-bluesky"></i> Share to BlueSky</h2>
+      <button class="dialog-close-btn" onclick="document.getElementById('post-dialog').close()">&times;</button>
+    </div>
+    
+    <div id="post-form-container">
+      <div class="post-preview-card">
+        <div class="post-preview-header">
+          <div class="avatar-placeholder">
+            <i class="fa-brands fa-bluesky"></i>
+          </div>
+          <div class="preview-user-details">
+            <span class="preview-display-name" id="preview-user-handle">Your Handle</span>
+            <span class="preview-app-name">via BQ Notes Tracker</span>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <textarea id="post-text" rows="5" maxlength="400" required placeholder="What's happening?"></textarea>
+        </div>
+      </div>
+      
+      <div class="post-meta">
+        <div class="char-counter-container">
+          <span id="char-count">0</span>/300
+        </div>
+        <div class="char-warning hidden" id="char-warning">
+          <i class="fa-solid fa-triangle-exclamation"></i> Exceeds 300 character limit!
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('post-dialog').close()">Cancel</button>
+        <button type="button" id="btn-send-post" class="btn btn-primary btn-icon">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Post to BlueSky</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Posting Loading/Success Screen -->
+    <div id="post-status-container" class="status-container hidden">
+      <div class="post-loader-wrapper" id="post-loader">
+        <div class="lds-ring"><div></div><div></div><div></div><div></div></div>
+        <p>Sending post to BlueSky...</p>
+      </div>
+      
+      <div class="post-success-wrapper hidden" id="post-success">
+        <div class="success-checkmark">
+          <div class="check-icon">
+            <span class="icon-line line-tip"></span>
+            <span class="icon-line line-long"></span>
+            <div class="icon-circle"></div>
+            <div class="icon-fix"></div>
+          </div>
+        </div>
+        <h3>Successfully Posted!</h3>
+        <p>Your update has been shared to BlueSky.</p>
+        <div class="post-success-links">
+          <a id="bluesky-post-link" href="#" target="_blank" class="btn btn-secondary btn-icon">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> View on BlueSky
+          </a>
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('post-dialog').close()">Done</button>
+        </div>
+      </div>
+
+      <div class="post-error-wrapper hidden" id="post-error">
+        <i class="fa-solid fa-circle-xmark error-status-icon"></i>
+        <h3>Posting Failed</h3>
+        <p id="post-error-desc">Error details will be displayed here.</p>
+        <button type="button" id="btn-post-retry" class="btn btn-primary">Try Again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Custom JS -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
